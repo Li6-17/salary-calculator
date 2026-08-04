@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>实习生工资计算器</title>
+<meta name="theme-color" content="#0984e3">
+<meta name="description" content="实习生工资计算器 - 底薪、全勤、加班费、餐补一键计算">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230984e3' width='100' height='100' rx='20'/><text x='50' y='68' font-size='60' text-anchor='middle' fill='white'>🧮</text></svg>">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="工资计算器">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230984e3' width='100' height='100' rx='20'/><text x='50' y='68' font-size='60' text-anchor='middle' fill='white'>🧮</text></svg>">
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card-bg: #ffffff;
+    --text: #2d3436;
+    --sub: #636e72;
+    --accent: #0984e3;
+    --danger: #d63031;
+    --border: #dfe6e9;
+    --input-bg: #f8f9fa;
+    --result-bg: #f0f4ff;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 16px;
+    min-height: 100vh;
+  }
+  .container { max-width: 680px; margin: 0 auto; }
+  h1 {
+    text-align: center;
+    font-size: 26px;
+    margin-bottom: 28px;
+    color: var(--text);
+    letter-spacing: 0.5px;
+  }
+  .card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .card h2 {
+    font-size: 17px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+  }
+  .form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .form-row.full { grid-column: 1 / -1; }
+  .form-row label {
+    font-size: 13px;
+    color: var(--sub);
+    font-weight: 500;
+  }
+  .form-row input {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 15px;
+    background: var(--input-bg);
+    transition: border .2s;
+    width: 100%;
+  }
+  .form-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(9,132,227,0.1);
+  }
+  .form-row .unit {
+    font-size: 12px;
+    color: #b2bec3;
+    position: absolute;
+    right: 12px;
+    line-height: 42px;
+  }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap input { padding-right: 32px; }
+  .input-wrap .unit { position: absolute; right: 12px; pointer-events: none; }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background .2s, transform .1s;
+    letter-spacing: 1px;
+  }
+  .btn:hover { background: #0773c5; }
+  .btn:active { transform: scale(0.98); }
+
+  .result { display: none; }
+  .result.show { display: block; }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f2f6;
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-label { font-size: 14px; color: var(--sub); }
+  .result-value { font-size: 15px; font-weight: 600; }
+  .result-value.positive { color: #00b894; }
+  .result-value.negative { color: var(--danger); }
+  .result-value.highlight {
+    font-size: 20px;
+    color: var(--accent);
+  }
+  .divider {
+    border-top: 2px dashed var(--border);
+    margin: 8px 0;
+  }
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0 0;
+  }
+  .total-label { font-size: 17px; font-weight: 700; }
+  .total-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .note {
+    font-size: 12px;
+    color: #b2bec3;
+    text-align: center;
+    margin-top: 20px;
+    line-height: 1.6;
+  }
+
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 4px;
+    font-weight: 500;
+  }
+  .tag.full { background: #00b89420; color: #00b894; }
+  .tag.none { background: #d6303120; color: #d63031; }
+
+  .ratio { font-size: 12px; color: #b2bec3; margin-left: 4px; font-weight: 400; }
+  .meal-detail { font-size: 11px; color: #b2bec3; font-weight: 400; }
+  .not-included .result-value { color: #b2bec3; font-weight: 400; }
+
+  @media (max-width: 480px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🧮 实习生工资计算器</h1>
+
+  <!-- 输入区 -->
+  <div class="card">
+    <h2>📋 基本信息</h2>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>底薪（元/月）</label>
+        <div class="input-wrap">
+          <input id="baseSalary" type="number" step="0.01" min="0" placeholder="如 2000">
+          <span class="unit">元</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>该月工作日数</label>
+        <div class="input-wrap">
+          <input id="workdaysInMonth" type="number" min="0" max="31" placeholder="如 22">
+          <span class="unit">天</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📅 出勤天数（用于餐补，周末/节假日不满8小时不计）</h2>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>工作日上班天数</label>
+        <div class="input-wrap">
+          <input id="normalDays" type="number" min="0" max="31" placeholder="如 22">
+          <span class="unit">天</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>周末上班天数（当天满8h才计）</label>
+        <div class="input-wrap">
+          <input id="weekendDays" type="number" min="0" max="10" placeholder="如 2">
+          <span class="unit">天</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>法定节假日上班天数（当天满8h才计）</label>
+        <div class="input-wrap">
+          <input id="holidayDays" type="number" min="0" max="10" placeholder="如 0">
+          <span class="unit">天</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⏱️ 加班时数</h2>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>工作日加班时长（×1.5）</label>
+        <div class="input-wrap">
+          <input id="normalOT" type="number" step="0.5" min="0" placeholder="如 10">
+          <span class="unit">小时</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>周末加班总时长（×2.0）</label>
+        <div class="input-wrap">
+          <input id="weekendOT" type="number" step="0.5" min="0" placeholder="如 16">
+          <span class="unit">小时</span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>法定节假日加班总时长（×3.0）</label>
+        <div class="input-wrap">
+          <input id="holidayOT" type="number" step="0.5" min="0" placeholder="如 0">
+          <span class="unit">小时</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <button class="btn" onclick="calculate()">计算工资</button>
+
+  <!-- 结果区 -->
+  <div class="card result" id="resultCard">
+    <h2>📊 工资明细</h2>
+    <div class="result-row">
+      <span class="result-label">每小时工资</span>
+      <span class="result-value" id="r_hourlyRate">--</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">底薪（按出勤比例）<span class="ratio" id="r_ratio"></span></span>
+      <span class="result-value positive" id="r_base">--</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">全勤奖 <span class="tag full" id="tag_attendance"></span></span>
+      <span class="result-value positive" id="r_attendance">--</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">工作日加班费（×1.5）</span>
+      <span class="result-value positive" id="r_normalOT">--</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">周末加班费（×2.0）</span>
+      <span class="result-value positive" id="r_weekendOT">--</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">法定节假日加班费（×3.0）</span>
+      <span class="result-value positive" id="r_holidayOT">--</span>
+    </div>
+    <div class="result-row">
+      <span class="result-label">餐补（满8小时 × 15元/天）<br><span class="meal-detail" id="r_mealDetail"></span></span>
+      <span class="result-value positive" id="r_meal">--</span>
+    </div>
+    <div class="result-row not-included">
+      <span class="result-label">浮动绩效</span>
+      <span class="result-value">未包含</span>
+    </div>
+    <div class="result-row not-included">
+      <span class="result-label">水电燃气费</span>
+      <span class="result-value">未包含</span>
+    </div>
+    <div class="divider"></div>
+    <div class="total-row">
+      <span class="total-label">实发工资</span>
+      <span class="total-value" id="r_total">--</span>
+    </div>
+  </div>
+
+  <div class="note">
+    底薪按工作日出勤比例发放（工作日上班天数 ÷ 该月工作日数）<br>
+    每小时工资 = 底薪 ÷（该月工作日数 × 8），用于计算加班费<br>
+    全勤奖 = 700 元，需所有工作日均出勤（法定节假日不计入缺勤）<br>
+    周末/节假日天数仅用于餐补，加班费按实际加班小时数独立计算<br>
+    浮动绩效和水电燃气费未包含在内，需自行加减
+  </div>
+</div>
+
+<script>
+function fmt(n) {
+  return n.toFixed(2);
+}
+
+function calculate() {
+  const baseSalary      = parseFloat(document.getElementById('baseSalary').value) || 0;
+  const workdaysInMonth = parseInt(document.getElementById('workdaysInMonth').value) || 0;
+  const normalDays      = parseInt(document.getElementById('normalDays').value) || 0;
+  const weekendDays     = parseInt(document.getElementById('weekendDays').value) || 0;
+  const holidayDays     = parseInt(document.getElementById('holidayDays').value) || 0;
+  const normalOT        = parseFloat(document.getElementById('normalOT').value) || 0;
+  const weekendOT       = parseFloat(document.getElementById('weekendOT').value) || 0;
+  const holidayOT       = parseFloat(document.getElementById('holidayOT').value) || 0;
+
+  // 每小时工资 = 底薪 / (当月工作日数 × 8)，用于计算加班费
+  const hourlyRate = workdaysInMonth > 0
+    ? baseSalary / (workdaysInMonth * 8)
+    : 0;
+
+  // 底薪按比例发放 = 底薪 × (工作日上班天数 / 该月工作日数)
+  const actualBase = workdaysInMonth > 0
+    ? baseSalary * (Math.min(normalDays, workdaysInMonth) / workdaysInMonth)
+    : 0;
+
+  // 全勤奖：工作日实际上班天数 >= 该月工作日数 → 700，否则 0
+  const isFullAttendance = normalDays >= workdaysInMonth && workdaysInMonth > 0;
+  const attendanceBonus = isFullAttendance ? 700 : 0;
+
+  // 加班费
+  const normalOTPay  = hourlyRate * 1.5 * normalOT;
+  const weekendOTPay = hourlyRate * 2.0 * weekendOT;
+  const holidayOTPay = hourlyRate * 3.0 * holidayOT;
+  const totalOTPay   = normalOTPay + weekendOTPay + holidayOTPay;
+
+  // 餐补：所有上班天数 × 15（周末/节假日由用户自行判断满8小时才填入）
+  const totalMealDays = normalDays + weekendDays + holidayDays;
+  const mealSubsidy   = totalMealDays * 15;
+
+  // 合计（浮动绩效和水电燃气费未包含）
+  const netSalary = actualBase + attendanceBonus + totalOTPay + mealSubsidy;
+
+  // 渲染结果
+  document.getElementById('r_hourlyRate').textContent = fmt(hourlyRate) + ' 元/小时';
+  document.getElementById('r_base').textContent       = '+' + fmt(actualBase) + ' 元';
+  document.getElementById('r_attendance').textContent  = '+' + fmt(attendanceBonus) + ' 元';
+  document.getElementById('r_normalOT').textContent    = '+' + fmt(normalOTPay) + ' 元';
+  document.getElementById('r_weekendOT').textContent   = '+' + fmt(weekendOTPay) + ' 元';
+  document.getElementById('r_holidayOT').textContent   = '+' + fmt(holidayOTPay) + ' 元';
+  document.getElementById('r_meal').textContent        = '+' + fmt(mealSubsidy) + ' 元';
+  document.getElementById('r_total').textContent       = fmt(netSalary) + ' 元';
+
+  // 出勤比例标签
+  const ratioEl = document.getElementById('r_ratio');
+  if (workdaysInMonth > 0) {
+    ratioEl.textContent = '(' + Math.min(normalDays, workdaysInMonth) + '/' + workdaysInMonth + ')';
+  } else {
+    ratioEl.textContent = '';
+  }
+
+  // 全勤标签
+  const tag = document.getElementById('tag_attendance');
+  if (isFullAttendance) {
+    tag.textContent = '已获得';
+    tag.className = 'tag full';
+  } else {
+    tag.textContent = '未获得';
+    tag.className = 'tag none';
+  }
+
+  // 餐补天数明细
+  const mealDetailEl = document.getElementById('r_mealDetail');
+  mealDetailEl.textContent = '工作日 ' + normalDays + ' + 周末 ' + weekendDays + ' + 节假日 ' + holidayDays + ' = ' + totalMealDays + ' 天';
+
+  document.getElementById('resultCard').classList.add('show');
+  document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
